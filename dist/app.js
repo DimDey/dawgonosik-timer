@@ -5,10 +5,18 @@ const storageKey = "dawgonosik-last-seen";
 const initialLastSeenAt = Date.parse("2026-12-11T08:55:33.139203Z");
 
 const view = Object.fromEntries([
-  "status", "status-label", "heading", "sync", "days", "hours", "minutes", "seconds",
+  "status", "status-label", "heading", "sync", "days", "hours", "minutes", "seconds", "next-stream-time",
 ].map(id => [id, document.getElementById(id)]));
 
 const offlineHeading = view.heading.textContent;
+const moscowTime = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: "Europe/Moscow",
+  hourCycle: "h23",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
+const twoHours = 2 * 60 * 60 * 1000;
 let lastSeenAt = loadLastSeenTime();
 let clockFrom = lastSeenAt;
 let refreshing = false;
@@ -33,8 +41,9 @@ function rememberLastSeenTime(value) {
 }
 
 function renderClock() {
+  const now = Date.now();
   const elapsed = Number.isFinite(clockFrom)
-    ? Math.max(0, Math.floor((Date.now() - clockFrom) / 1000))
+    ? Math.max(0, Math.floor((now - clockFrom) / 1000))
     : null;
   const units = elapsed === null ? ["—", "—", "—", "—"] : [
     Math.floor(elapsed / 86400),
@@ -47,6 +56,14 @@ function renderClock() {
     if (view[id].textContent !== units[index]) view[id].textContent = units[index];
     view[id].toggleAttribute("data-wide", units[index].length > 2);
   });
+
+  const nextStreamAt = new Date(Math.floor(now / 1000) * 1000 + twoHours);
+  const nextStreamTime = view["next-stream-time"];
+  const dateTime = nextStreamAt.toISOString();
+  if (nextStreamTime.dateTime !== dateTime) {
+    nextStreamTime.dateTime = dateTime;
+    nextStreamTime.textContent = moscowTime.format(nextStreamAt);
+  }
 }
 
 function render(mode, liveStartedAt) {

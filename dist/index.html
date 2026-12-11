@@ -7,8 +7,8 @@
   <meta name="description" content="Сколько времени прошло с окончания последнего стрима Dawgonosik на Twitch.">
   <title>Сколько прошло с последнего стрима · Dawgonosik</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
-  <script defer src="app.js?v=3"></script>
+  <link rel="stylesheet" href="style.css?v=2">
+  <script defer src="app.js?v=4"></script>
 </head>
 <body>
   <div class="page">
@@ -40,6 +40,16 @@
         </div>
       </section>
       <p class="sync" id="sync">Проверяем данные Twitch</p>
+      <section class="clock-panel next-stream-panel" aria-labelledby="next-stream-heading">
+        <div>
+          <h2 id="next-stream-heading">Через сколько стрим?</h2>
+          <p class="next-stream-value">Через два часа</p>
+        </div>
+        <div class="next-stream-meta">
+          <span>Условное время по МСК</span>
+          <time id="next-stream-time">—</time>
+        </div>
+      </section>
       <noscript><p class="sync">Включите JavaScript, чтобы видеть таймер.</p></noscript>
     </main>
   </div>
