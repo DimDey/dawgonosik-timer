@@ -96,12 +96,12 @@ main { align-self: center; width: min(100%, 840px); margin: 54px auto 42px; }
 .panel-corner { width: 34px; height: 16px; border-top: 1px solid #70528b; border-right: 1px solid #70528b; border-radius: 0 5px 0 0; }
 
 h1 {
-  margin: 24px 0 8px;
-  font-size: clamp(2.55rem, 8vw, 5.5rem);
-  line-height: .96;
-  letter-spacing: -.075em;
+  margin: 24px 0 0;
+  font-size: clamp(1.65rem, 5.9vw, 3.75rem);
+  line-height: 1.02;
+  letter-spacing: -.045em;
+  text-wrap: balance;
 }
-.subtitle { margin: 0; color: #d3c3e3; font-size: clamp(1rem, 2.4vw, 1.2rem); }
 .clock {
   margin: clamp(24px, 5vw, 40px) 0 0;
   display: grid;

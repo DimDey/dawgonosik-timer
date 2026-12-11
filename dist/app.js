@@ -12,7 +12,7 @@ const initialArchive = {
 };
 
 const view = Object.fromEntries([
-  "status", "status-label", "subtitle", "sync", "days", "hours", "minutes", "seconds",
+  "status", "status-label", "heading", "sync", "days", "hours", "minutes", "seconds",
 ].map(id => [id, document.getElementById(id)]));
 
 
@@ -30,6 +30,7 @@ function loadArchive() {
   return initialArchive;
 }
 
+const offlineHeading = view.heading.textContent;
 let archive = loadArchive();
 let anchor = archive.endedAt;
 let refreshing = false;
@@ -102,11 +103,7 @@ function render(mode, startedAt) {
   };
   view.status.dataset.mode = mode;
   view["status-label"].textContent = labels[mode];
-  view.subtitle.textContent = live
-    ? "Текущий стрим идёт уже"
-    : mode === "pending" || mode === "stale"
-      ? "С окончания последней доступной записи прошло"
-      : "С окончания последнего стрима прошло";
+  view.heading.textContent = live ? "СТРИМ ИДЁТ УЖЕ" : offlineHeading;
 
   const messages = {
     loading: "Проверяем данные Twitch",
