@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100e17">
+  <meta name="description" content="Сколько времени прошло с окончания последнего стрима Dawgonosik на Twitch.">
+  <title>Когда стрим? · Dawgonosik</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <div class="channel">
+        <img class="avatar" width="46" height="46" alt="" src="https://static-cdn.jtvnw.net/jtv_user_pictures/9109d26d-cb7d-4a8d-a04f-763694b79c55-profile_image-600x600.png">
+        <div><strong>Dawgonosik</strong><span>twitch.tv/dawgonosik</span></div>
+      </div>
+      <a class="twitch-link" href="https://www.twitch.tv/Dawgonosik" target="_blank" rel="noopener noreferrer">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4.5 3.5h15v10l-4 4h-4l-3 3v-3h-4zM10 7v5m5-5v5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>На Twitch</span>
+      </a>
+    </header>
+
+    <main>
+      <section class="clock-panel" aria-labelledby="heading">
+        <div class="panel-top">
+          <div class="status" id="status" data-mode="loading" role="status"><span class="dot"></span><span id="status-label">Проверяем канал</span></div>
+          <span class="panel-corner" aria-hidden="true"></span>
+        </div>
+
+        <h1 id="heading">Когда стрим?</h1>
+        <p class="subtitle" id="subtitle">С окончания последнего стрима прошло</p>
+
+        <div class="clock" role="group" aria-labelledby="subtitle">
+          <div class="unit"><span class="digit" id="days">—</span><span class="unit-label">Дни</span></div>
+          <div class="unit"><span class="digit" id="hours">—</span><span class="unit-label">Часы</span></div>
+          <div class="unit"><span class="digit" id="minutes">—</span><span class="unit-label">Минуты</span></div>
+          <div class="unit"><span class="digit" id="seconds">—</span><span class="unit-label">Секунды</span></div>
+        </div>
+
+        <div class="details">
+          <div class="details-copy">
+            <div class="details-label" id="details-label">Последний стрим</div>
+            <div class="details-title" id="stream-title"></div>
+            <time class="details-time" id="stream-time"></time>
+          </div>
+          <a class="record-link" id="record-link" href="https://www.twitch.tv/dawgonosik/videos?filter=archives" target="_blank" rel="noopener noreferrer" hidden>
+            <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m7 4 9 6-9 6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            <span>Смотреть запись</span>
+          </a>
+        </div>
+      </section>
+      <p class="sync" id="sync">Проверяем данные Twitch</p>
+      <noscript><p class="sync">Включите JavaScript, чтобы видеть таймер.</p></noscript>
+    </main>
+    <footer><span>Фан-сайт Dawgonosik</span><span>Время окончания эфира по МСК</span></footer>
+  </div>
+</body>
+</html>
