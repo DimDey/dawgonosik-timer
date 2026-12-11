@@ -2,13 +2,16 @@
 
 const profileUrl = "https://api.ivr.fi/v2/twitch/user?login=dawgonosik";
 const storageKey = "dawgonosik-last-seen";
-const initialLastSeenAt = Date.parse("2026-12-11T08:55:33.139203Z");
+const initialStreamStartedAt = Date.parse("2026-12-11T08:55:33.139203Z");
 
-const view = Object.fromEntries([
-  "status", "status-label", "heading", "sync", "days", "hours", "minutes", "seconds", "next-stream-time",
-].map(id => [id, document.getElementById(id)]));
+const pastStream = document.getElementById("past-stream");
+const pastStreamDescription = document.getElementById("clock-description");
+const liveStream = document.getElementById("live-stream");
+const pastDigits = pastStream.querySelectorAll(".digit");
+const liveDigits = liveStream.querySelectorAll(".digit");
+const nextStream = document.getElementById("next-stream");
+const nextStreamTime = document.getElementById("next-stream-time");
 
-const offlineHeading = view.heading.textContent;
 const moscowTime = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "Europe/Moscow",
   hourCycle: "h23",
@@ -17,22 +20,22 @@ const moscowTime = new Intl.DateTimeFormat("ru-RU", {
   second: "2-digit",
 });
 const twoHours = 2 * 60 * 60 * 1000;
-let lastSeenAt = loadLastSeenTime();
-let clockFrom = lastSeenAt;
+let lastStreamStartedAt = loadStreamStart();
+let liveStartedAt = null;
 let refreshing = false;
 
-function loadLastSeenTime() {
+function loadStreamStart() {
   try {
     const saved = Number(localStorage.getItem(storageKey));
-    if (Number.isFinite(saved) && saved >= initialLastSeenAt) return saved;
+    if (Number.isFinite(saved) && saved >= initialStreamStartedAt) return saved;
   } catch {
     // The timer also works without browser storage.
   }
-  return initialLastSeenAt;
+  return initialStreamStartedAt;
 }
 
-function rememberLastSeenTime(value) {
-  lastSeenAt = value;
+function rememberStreamStart(value) {
+  lastStreamStartedAt = value;
   try {
     localStorage.setItem(storageKey, String(value));
   } catch {
@@ -40,53 +43,38 @@ function rememberLastSeenTime(value) {
   }
 }
 
-function renderClock() {
-  const now = Date.now();
-  const elapsed = Number.isFinite(clockFrom)
-    ? Math.max(0, Math.floor((now - clockFrom) / 1000))
-    : null;
-  const units = elapsed === null ? ["—", "—", "—", "—"] : [
+function renderDuration(digits, duration) {
+  const elapsed = Math.max(0, Math.floor(duration / 1000));
+  const units = duration === null ? ["—", "—", "—", "—"] : [
     Math.floor(elapsed / 86400),
     Math.floor(elapsed / 3600) % 24,
     Math.floor(elapsed / 60) % 60,
     elapsed % 60,
   ].map(value => String(value).padStart(2, "0"));
 
-  ["days", "hours", "minutes", "seconds"].forEach((id, index) => {
-    if (view[id].textContent !== units[index]) view[id].textContent = units[index];
-    view[id].toggleAttribute("data-wide", units[index].length > 2);
+  digits.forEach((digit, index) => {
+    if (digit.textContent !== units[index]) digit.textContent = units[index];
+    digit.toggleAttribute("data-wide", units[index].length > 2);
   });
+}
+
+function renderClock() {
+  const now = Date.now();
+  const pastClockUntil = liveStream.hidden ? now : liveStartedAt;
+  renderDuration(pastDigits, pastClockUntil === null ? null : pastClockUntil - lastStreamStartedAt);
+
+  if (!liveStream.hidden) {
+    renderDuration(liveDigits, liveStartedAt === null ? null : now - liveStartedAt);
+  }
+
+  if (nextStream.hidden) return;
 
   const nextStreamAt = new Date(Math.floor(now / 1000) * 1000 + twoHours);
-  const nextStreamTime = view["next-stream-time"];
   const dateTime = nextStreamAt.toISOString();
   if (nextStreamTime.dateTime !== dateTime) {
     nextStreamTime.dateTime = dateTime;
     nextStreamTime.textContent = moscowTime.format(nextStreamAt);
   }
-}
-
-function render(mode, liveStartedAt) {
-  clockFrom = mode === "live" ? liveStartedAt : lastSeenAt;
-
-  const labels = {
-    loading: "Проверяем канал",
-    live: "В эфире",
-    offline: "Офлайн",
-    stale: "Статус недоступен",
-  };
-  const messages = {
-    loading: "Проверяем данные Twitch",
-    live: "Статус канала обновляется автоматически",
-    offline: "По отметке «Последний раз в эфире» на Twitch",
-    stale: "Таймер идёт по последним доступным данным.",
-  };
-
-  view.status.dataset.mode = mode;
-  view["status-label"].textContent = labels[mode];
-  view.heading.textContent = mode === "live" ? "СТРИМ ИДЁТ УЖЕ" : offlineHeading;
-  view.sync.textContent = messages[mode];
-  renderClock();
 }
 
 async function refresh() {
@@ -105,25 +93,35 @@ async function refresh() {
       throw new Error("Unexpected channel data");
     }
 
-    if (channel.stream) {
-      const liveStartedAt = Date.parse(channel.stream.createdAt || channel.stream.startedAt);
-      render("live", liveStartedAt);
-      return;
+    const isLive = Boolean(channel.stream);
+    const reportedLiveStart = Date.parse(channel.stream?.createdAt || channel.stream?.startedAt);
+    const knownLiveStart = Number.isFinite(reportedLiveStart) ? reportedLiveStart : liveStartedAt;
+    const currentLiveStart = isLive ? knownLiveStart : null;
+    const broadcastStartedAt = Date.parse(channel.lastBroadcast?.startedAt);
+    const completedBefore = isLive ? currentLiveStart : Infinity;
+
+    // The last observed live start also covers a broadcast that just ended before the profile updated.
+    for (const startedAt of [broadcastStartedAt, liveStartedAt]) {
+      if (completedBefore !== null && startedAt > lastStreamStartedAt && startedAt < completedBefore) {
+        rememberStreamStart(startedAt);
+      }
     }
 
-    // For this offline channel, the profile timestamp matches Twitch's "Last live" time.
-    const offlineAt = Date.parse(channel.lastBroadcast?.startedAt);
-    if (!Number.isFinite(offlineAt)) throw new Error("Missing last live time");
-    if (offlineAt > lastSeenAt) rememberLastSeenTime(offlineAt);
-    render("offline");
+    liveStartedAt = currentLiveStart;
+    liveStream.hidden = !isLive;
+    nextStream.hidden = isLive;
+    pastStreamDescription.textContent = isLive
+      ? "Время между началом прошлого и текущего эфиров"
+      : "Столько времени прошло с начала прошлого эфира";
+    renderClock();
   } catch {
-    render("stale");
+    // Keep counting from the last known broadcast when the request fails.
   } finally {
     refreshing = false;
   }
 }
 
-render("loading");
+renderClock();
 refresh();
 window.setInterval(renderClock, 250);
 window.setInterval(() => { if (!document.hidden) refresh(); }, 60000);

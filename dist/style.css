@@ -75,33 +75,14 @@ main { align-self: center; width: min(100%, 840px); margin: 54px auto 42px; }
   background: linear-gradient(160deg, #21172d, var(--panel) 66%);
   box-shadow: 0 24px 80px #08060e80, 0 1px 0 #ffffff0f inset;
 }
-.panel-top { display: flex; justify-content: space-between; align-items: center; }
-.status {
-  display: inline-flex;
-  min-height: 34px;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 11px;
-  border: 1px solid #4f3968;
-  border-radius: 20px;
-  color: #dec8ff;
-  background: #30203f;
-  font-size: .875rem;
-  font-weight: 650;
-}
-.dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.status[data-mode="live"] { color: #ffc2ce; border-color: #744053; background: #421f31; }
-.status[data-mode="live"] .dot { box-shadow: 0 0 12px #f7728c; }
-.status[data-mode="loading"], .status[data-mode="stale"] { color: #dfc3a9; border-color: #594637; background: #2f251e; }
-.panel-corner { width: 34px; height: 16px; border-top: 1px solid #70528b; border-right: 1px solid #70528b; border-radius: 0 5px 0 0; }
-
 h1 {
-  margin: 24px 0 0;
+  margin: 0;
   font-size: clamp(1.65rem, 5.9vw, 3.75rem);
   line-height: 1.02;
   letter-spacing: -.045em;
   text-wrap: balance;
 }
+.clock-description { margin: 10px 0 0; color: var(--muted); }
 .clock {
   margin: clamp(24px, 5vw, 40px) 0 0;
   display: grid;
@@ -131,8 +112,10 @@ h1 {
 
 .sync { margin: 15px 3px 0; text-align: center; font-size: .875rem; color: var(--muted); }
 
+.live-stream-panel, .next-stream-panel { margin-top: 24px; }
+.live-stream-panel h2 { margin: 0; font-size: clamp(1.25rem, 3.5vw, 2rem); }
+.live-stream-panel .clock { margin-top: 20px; }
 .next-stream-panel {
-  margin-top: 24px;
   padding-block: 22px;
   display: flex;
   flex-wrap: wrap;

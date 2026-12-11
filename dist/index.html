@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#100e17">
-  <meta name="description" content="Сколько времени прошло с окончания последнего стрима Dawgonosik на Twitch.">
+  <meta name="description" content="Таймеры прошлого, текущего и следующего стримов Dawgonosik на Twitch.">
   <title>Сколько прошло с последнего стрима · Dawgonosik</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script defer src="app.js?v=4"></script>
+  <link rel="stylesheet" href="style.css?v=4">
+  <script defer src="app.js?v=6"></script>
 </head>
 <body>
   <div class="page">
@@ -24,23 +24,27 @@
     </header>
 
     <main>
-      <section class="clock-panel" aria-labelledby="heading">
-        <div class="panel-top">
-          <div class="status" id="status" data-mode="loading" role="status"><span class="dot"></span><span id="status-label">Проверяем канал</span></div>
-          <span class="panel-corner" aria-hidden="true"></span>
-        </div>
+      <section class="clock-panel" id="past-stream" aria-labelledby="heading">
+        <h1 id="heading">КОГДА БЫЛ ПРОШЛЫЙ СТРИМ?</h1>
+        <p class="clock-description" id="clock-description">Столько времени прошло с начала прошлого эфира</p>
 
-        <h1 id="heading">СКОЛЬКО ПРОШЛО С ПОСЛЕДНЕГО СТРИМА</h1>
-
-        <div class="clock" role="group" aria-labelledby="heading">
+        <div class="clock" role="group" aria-labelledby="clock-description">
           <div class="unit"><span class="digit" id="days">—</span><span class="unit-label">Дни</span></div>
           <div class="unit"><span class="digit" id="hours">—</span><span class="unit-label">Часы</span></div>
           <div class="unit"><span class="digit" id="minutes">—</span><span class="unit-label">Минуты</span></div>
           <div class="unit"><span class="digit" id="seconds">—</span><span class="unit-label">Секунды</span></div>
         </div>
       </section>
-      <p class="sync" id="sync">Проверяем данные Twitch</p>
-      <section class="clock-panel next-stream-panel" aria-labelledby="next-stream-heading">
+      <section class="clock-panel live-stream-panel" id="live-stream" aria-labelledby="live-stream-heading" hidden>
+        <h2 id="live-stream-heading">Сколько уже идёт стрим?</h2>
+        <div class="clock" role="group" aria-labelledby="live-stream-heading">
+          <div class="unit"><span class="digit">—</span><span class="unit-label">Дни</span></div>
+          <div class="unit"><span class="digit">—</span><span class="unit-label">Часы</span></div>
+          <div class="unit"><span class="digit">—</span><span class="unit-label">Минуты</span></div>
+          <div class="unit"><span class="digit">—</span><span class="unit-label">Секунды</span></div>
+        </div>
+      </section>
+      <section class="clock-panel next-stream-panel" id="next-stream" aria-labelledby="next-stream-heading" hidden>
         <div>
           <h2 id="next-stream-heading">Через сколько стрим?</h2>
           <p class="next-stream-value">Через два часа</p>
