@@ -1,82 +1,40 @@
 "use strict";
 
 const profileUrl = "https://api.ivr.fi/v2/twitch/user?login=dawgonosik";
-const archiveUrl = "https://decapi.me/twitch/videos/dawgonosik?limit=1&type=archive";
-const replayUrl = "https://decapi.me/twitch/vod_replay/dawgonosik?minutes=0";
-const storageKey = "dawgonosik-last-archive";
-const initialArchive = {
-  title: "NASRAL ДОБРОЕ УТРО",
-  id: "2955340275",
-  startedAt: Date.parse("2026-12-11T08:55:33.139203Z"),
-  endedAt: Date.parse("2026-12-11T14:20:44.139203Z"),
-};
+const storageKey = "dawgonosik-last-seen";
+const initialLastSeenAt = Date.parse("2026-12-11T08:55:33.139203Z");
 
 const view = Object.fromEntries([
   "status", "status-label", "heading", "sync", "days", "hours", "minutes", "seconds",
 ].map(id => [id, document.getElementById(id)]));
 
+const offlineHeading = view.heading.textContent;
+let lastSeenAt = loadLastSeenTime();
+let clockFrom = lastSeenAt;
+let refreshing = false;
 
-function loadArchive() {
+function loadLastSeenTime() {
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
-    if (saved && /^\d+$/.test(saved.id) && typeof saved.title === "string" &&
-        Number.isFinite(saved.startedAt) && Number.isFinite(saved.endedAt) &&
-        saved.startedAt >= initialArchive.startedAt && saved.endedAt >= saved.startedAt) {
-      return saved;
-    }
+    const saved = Number(localStorage.getItem(storageKey));
+    if (Number.isFinite(saved) && saved >= initialLastSeenAt) return saved;
   } catch {
     // The timer also works without browser storage.
   }
-  return initialArchive;
+  return initialLastSeenAt;
 }
 
-const offlineHeading = view.heading.textContent;
-let archive = loadArchive();
-let anchor = archive.endedAt;
-let refreshing = false;
-
-function rememberArchive(next) {
-  archive = next;
+function rememberLastSeenTime(value) {
+  lastSeenAt = value;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(archive));
+    localStorage.setItem(storageKey, String(value));
   } catch {
-    // Keep the latest archive in memory if storage is unavailable.
+    // Keep the latest timestamp in memory if storage is unavailable.
   }
-}
-
-async function request(url, read) {
-  const response = await fetch(url, {
-    credentials: "omit",
-    cache: "no-store",
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) throw new Error("Status " + response.status);
-  return response[read]();
-}
-
-function findArchive(broadcast, listing, replay) {
-  const startedAt = Date.parse(broadcast?.startedAt);
-  const title = broadcast?.title?.trim();
-  if (!Number.isFinite(startedAt) || !title) return null;
-  if (startedAt === archive.startedAt && title === archive.title) return archive;
-
-  const listed = listing.trim().match(/^(.*) - https:\/\/www\.twitch\.tv\/videos\/(\d+)$/s);
-  const duration = replay.trim().match(/^https:\/\/www\.twitch\.tv\/videos\/(\d+)\?t=(\d+)h(\d{1,2})m(\d{1,2})s$/);
-  if (!listed || !duration || title !== listed[1].trim() ||
-      listed[2] !== duration[1] || listed[2] === archive.id || startedAt < archive.startedAt) {
-    return null;
-  }
-
-  const seconds = Number(duration[2]) * 3600 + Number(duration[3]) * 60 + Number(duration[4]);
-  const endedAt = startedAt + seconds * 1000;
-  if (seconds <= 0 || !Number.isFinite(endedAt) || endedAt > Date.now()) return null;
-
-  return { title, id: listed[2], startedAt, endedAt };
 }
 
 function renderClock() {
-  const elapsed = Number.isFinite(anchor)
-    ? Math.max(0, Math.floor((Date.now() - anchor) / 1000))
+  const elapsed = Number.isFinite(clockFrom)
+    ? Math.max(0, Math.floor((Date.now() - clockFrom) / 1000))
     : null;
   const units = elapsed === null ? ["—", "—", "—", "—"] : [
     Math.floor(elapsed / 86400),
@@ -91,27 +49,25 @@ function renderClock() {
   });
 }
 
-function render(mode, startedAt) {
-  const live = mode === "live";
-  anchor = live ? startedAt : archive.endedAt;
+function render(mode, liveStartedAt) {
+  clockFrom = mode === "live" ? liveStartedAt : lastSeenAt;
+
   const labels = {
     loading: "Проверяем канал",
     live: "В эфире",
     offline: "Офлайн",
-    pending: "Офлайн",
     stale: "Статус недоступен",
   };
-  view.status.dataset.mode = mode;
-  view["status-label"].textContent = labels[mode];
-  view.heading.textContent = live ? "СТРИМ ИДЁТ УЖЕ" : offlineHeading;
-
   const messages = {
     loading: "Проверяем данные Twitch",
     live: "Статус канала обновляется автоматически",
-    offline: "По данным записи Twitch · статус обновляется автоматически",
-    pending: "Ждём данные записи последнего эфира. Таймер пока идёт от предыдущего эфира.",
-    stale: "Связь с источником прервалась. Таймер идёт по последним доступным данным.",
+    offline: "По отметке «Последний раз в эфире» на Twitch",
+    stale: "Таймер идёт по последним доступным данным.",
   };
+
+  view.status.dataset.mode = mode;
+  view["status-label"].textContent = labels[mode];
+  view.heading.textContent = mode === "live" ? "СТРИМ ИДЁТ УЖЕ" : offlineHeading;
   view.sync.textContent = messages[mode];
   renderClock();
 }
@@ -120,26 +76,29 @@ async function refresh() {
   if (refreshing) return;
   refreshing = true;
   try {
-    const [channel] = await request(profileUrl, "json");
+    const response = await fetch(profileUrl, {
+      credentials: "omit",
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) throw new Error("Status " + response.status);
+
+    const [channel] = await response.json();
     if (channel?.login !== "dawgonosik" || !Object.hasOwn(channel, "stream")) {
       throw new Error("Unexpected channel data");
     }
+
     if (channel.stream) {
-      render("live", Date.parse(channel.stream.createdAt || channel.stream.startedAt || channel.lastBroadcast?.startedAt));
+      const liveStartedAt = Date.parse(channel.stream.createdAt || channel.stream.startedAt);
+      render("live", liveStartedAt);
       return;
     }
 
-    const broadcast = channel.lastBroadcast;
-    if (Date.parse(broadcast?.startedAt) === archive.startedAt &&
-        broadcast?.title?.trim() === archive.title) {
-      render("offline");
-      return;
-    }
-
-    const [listing, replay] = await Promise.all([request(archiveUrl, "text"), request(replayUrl, "text")]);
-    const next = findArchive(broadcast, listing, replay);
-    if (next) rememberArchive(next);
-    render(next ? "offline" : "pending");
+    // For this offline channel, the profile timestamp matches Twitch's "Last live" time.
+    const offlineAt = Date.parse(channel.lastBroadcast?.startedAt);
+    if (!Number.isFinite(offlineAt)) throw new Error("Missing last live time");
+    if (offlineAt > lastSeenAt) rememberLastSeenTime(offlineAt);
+    render("offline");
   } catch {
     render("stale");
   } finally {
